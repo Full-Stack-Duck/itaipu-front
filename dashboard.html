@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard de Vagas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+
+  <body onload="loadDashboard()"
+    class="bg-[#d6d2c3] flex flex-col items-center justify-center min-h-screen">
+
+    <div class="bg-[#ffd500] rounded-2xl shadow-xl w-full py-2 max-w-md mb-6 text-center">
+      <h1 class="text-3xl font-semibold text-gray-700 mb-2">VAGA SUGERIDA</h1>
+      <div id="vagaSug" class="text-3xl font-bold text-blue-600">...</div>
+    </div>
+
+    <!-- ESTACIONAMENTO 1 -->
+    <div class="bg-[#fff2b2] p-8 rounded-2xl shadow-xl w-full max-w-md mb-6">
+      <h3 class="text-xl text-center font-bold text-[#33334c] mb-2">ESTACIONAMENTO 1</h3>
+      <ul class="text-xl space-y-1 text-[#33334c] font-semibold px-8">
+        <li class="flex justify-between"><span>CARRO</span><span class="border-b-4 border-dotted border-[#969696] w-full mx-2"></span><span id="e1_car">0</span></li>
+        <li class="flex justify-between"><span>MOTO</span><span class="border-b-4 border-dotted border-[#969696] w-full mx-2"></span><span id="e1_moto">0</span></li>
+        <li class="flex justify-between"><span>ELÉTRICO</span><span class="border-b-4 border-dotted border-[#969696] w-full mx-2"></span><span id="e1_ele">0</span></li>
+        <li class="flex justify-between"><span>ESPECIAL</span><span class="border-b-4 border-dotted border-[#969696] w-full mx-2"></span><span id="e1_esp">0</span></li>
+      </ul>
+    </div>
+
+    <!-- ESTACIONAMENTO 2 -->
+    <div class="bg-[#fff2b2] p-8 rounded-2xl shadow-xl w-full max-w-md">
+      <h3 class="text-xl text-center font-bold text-[#33334c] mb-2">ESTACIONAMENTO 2</h3>
+      <ul class="text-xl space-y-1 text-[#33334c] font-semibold px-8">
+        <li class="flex justify-between"><span>CARRO</span><span class="border-b-4 border-dotted border-[#969696] w-full mx-2"></span><span id="e2_car">0</span></li>
+        <li class="flex justify-between"><span>MOTO</span><span class="border-b-4 border-dotted border-[#969696] w-full mx-2"></span><span id="e2_moto">0</span></li>
+        <li class="flex justify-between"><span>ELÉTRICO</span><span class="border-b-4 border-dotted border-[#969696] w-full mx-2"></span><span id="e2_ele">0</span></li>
+        <li class="flex justify-between"><span>ESPECIAL</span><span class="border-b-4 border-dotted border-[#969696] w-full mx-2"></span><span id="e2_esp">0</span></li>
+      </ul>
+    </div>
+
+    <div class="p-8 rounded-2xl w-full max-w-md">
+      <button onclick="window.location.href='index.html'"
+        class="w-full bg-[#ffd500] text-xl text-gray-800 font-semibold py-3 rounded-xl hover:bg-[#fff2b2] transition">
+        Voltar
+      </button>
+    </div>
+
+    <script>
+      const apiBase = "http://localhost:8080/api";
+
+      async function updateSpots() {
+        try {
+          const res = await fetch(`${apiBase}/spots/available`);
+          const spots = await res.json();
+
+          const counts = {1:{CAR:0,MOTORCYCLE:0,ELECTRIC:0,ACCESSIBLE:0},2:{CAR:0,MOTORCYCLE:0,ELECTRIC:0,ACCESSIBLE:0}};
+          spots.forEach(s=>{counts[s.parkingLot][s.spotType]++});
+
+          document.getElementById("e1_car").innerText = counts[1].CAR;
+          document.getElementById("e1_moto").innerText = counts[1].MOTORCYCLE;
+          document.getElementById("e1_ele").innerText = counts[1].ELECTRIC;
+          document.getElementById("e1_esp").innerText = counts[1].ACCESSIBLE;
+
+          document.getElementById("e2_car").innerText = counts[2].CAR;
+          document.getElementById("e2_moto").innerText = counts[2].MOTORCYCLE;
+          document.getElementById("e2_ele").innerText = counts[2].ELECTRIC;
+          document.getElementById("e2_esp").innerText = counts[2].ACCESSIBLE;
+        } catch(e){console.error("Erro ao atualizar vagas:",e);}
+      }
+
+      async function updateSuggestion() {
+        const vehicleType = sessionStorage.getItem("vehicleType");
+        const destination = sessionStorage.getItem("destination");
+        if (!vehicleType || !destination) return;
+
+        try {
+          const res = await fetch(`${apiBase}/suggest`,{
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({vehicleType,destination})
+          });
+          if(res.status===204){
+            document.getElementById("vagaSug").innerText="Nenhuma vaga disponível";
+          } else if(res.ok){
+            const data = await res.json();
+            document.getElementById("vagaSug").innerText = data.code;
+          }
+        } catch(e){console.error("Erro ao atualizar sugestão:",e);}
+      }
+
+      async function loadDashboard(){
+        await updateSpots();
+        await updateSuggestion();
+
+        // SSE: atualiza dashboard automaticamente
+        const evtSource = new EventSource("http://localhost:8080/events/stream");
+        evtSource.addEventListener("spot-changed", async ()=> {
+          await updateSpots();
+          await updateSuggestion();
+        });
+      }
+    </script>
+  </body>
+</html>
