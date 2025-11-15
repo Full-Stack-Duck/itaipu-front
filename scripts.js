@@ -35,6 +35,20 @@ document.addEventListener('DOMContentLoaded', () => {
             window.location.href = "dashboard.html";
         });
     }
+    const startBtn2 = document.getElementById('startBtn2');
+    if (startBtn2) {
+        startBtn.addEventListener('click', () => {
+            const building = document.getElementById('predio').value;
+
+            if (!selectedVehicle) return alert("Selecione um veículo!");
+            if (!building) return alert("Selecione um prédio!");
+
+            sessionStorage.setItem("vehicleType", selectedVehicle);
+            sessionStorage.setItem("destination", building);
+
+            window.location.href = "dashboard.html";
+        });
+    }
 });
 
 
